@@ -23,19 +23,25 @@ DWORD __stdcall EjectThread(LPVOID lpParameter) {
 }
 
 bool SetMhfDllAddy() {
-    //Getting the main dll adress
-    DWORD lge_addy;
+    while (true) {
+        HMODULE hge = GetModuleHandleA(HGE_ANCHORS.dll_name);
+        if (hge) {
+            mhfdll_addy = (int)hge;
+            anchors = &HGE_ANCHORS;
+            loader_api.edition = PAX_HGE;
+            return true;
+        }
 
-    do {
-        mhfdll_addy = (DWORD)GetModuleHandleA("mhfo-hd.dll");
-        lge_addy = (DWORD)GetModuleHandleA("mhfo.dll");
-        if (lge_addy) {
+        HMODULE lge = GetModuleHandleA(LGE_ANCHORS.dll_name);
+        if (lge) {
+            mhfdll_addy = (int)lge;
+            anchors = &LGE_ANCHORS;
+            loader_api.edition = PAX_LGE;
             return false;
         }
-        Sleep(50);
-    } while (!mhfdll_addy);
 
-    return true;
+        Sleep(50);
+    }
 }
 
 DWORD WINAPI Loader(HMODULE base) {
@@ -50,7 +56,7 @@ DWORD WINAPI Loader(HMODULE base) {
     log_open();
 
     if (hge) {
-        log_line("mhfo-hd.dll address found: 0x%X", mhfdll_addy);
+        log_line("%s address found: 0x%X", anchors->dll_name, mhfdll_addy);
         crash_install();
 
         //First suspension to initialize the loader itself
@@ -60,7 +66,7 @@ DWORD WINAPI Loader(HMODULE base) {
 
         do {
             Sleep(50);
-        } while (*(DWORD*)(mhfdll_addy + 0xE811A3C) == 0);
+        } while (*(DWORD*)OffsetByDll(anchors->d3d_device) == 0);
 
         log_line("Beginning of ImGui Setup...");
         IMGuiInjection::hookEndScene();

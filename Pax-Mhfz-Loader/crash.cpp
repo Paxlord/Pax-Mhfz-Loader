@@ -80,7 +80,7 @@ static void crash_describe(DWORD addr, char* out, int out_size) {
 
 static const char* crash_thread_name(DWORD tid) {
 	if (tid == crash_game_thread) return "game thread";
-	if (tid == GetWindowThreadProcessId(*(HWND*)OffsetByDll(0xE811A38), NULL)) return "window thread";
+	if (tid == GetWindowThreadProcessId(*(HWND*)OffsetByDll(anchors->hwnd), NULL)) return "window thread";
 	return "other thread";
 }
 
@@ -172,7 +172,7 @@ static void crash_build_report() {
 	SymInitialize(process, ".;.\\mods", TRUE);
 
 	crash_print("Pax MHFZ loader crash report\n");
-	crash_print("loader version %d, mhfo-hd.dll at 0x%08X\n\n", VERSION, mhfdll_addy);
+	crash_print("loader version %d, %s at 0x%08X\n\n", VERSION, anchors->dll_name, mhfdll_addy);
 
 	crash_describe((DWORD)record->ExceptionAddress, where, sizeof(where));
 	crash_print("exception 0x%08X %s at %s\n", record->ExceptionCode, crash_code_name(record->ExceptionCode), where);
@@ -257,7 +257,7 @@ static LPTOP_LEVEL_EXCEPTION_FILTER WINAPI crash_keep_filter(LPTOP_LEVEL_EXCEPTI
 void crash_install() {
 	SetUnhandledExceptionFilter(crash_filter);
 
-	void** game_set_filter = (void**)OffsetByDll(0x15D2104);
+	void** game_set_filter = (void**)OffsetByDll(anchors->set_filter_import);
 	DWORD old_protect;
 	VirtualProtect(game_set_filter, sizeof(void*), PAGE_READWRITE, &old_protect);
 	*game_set_filter = (void*)crash_keep_filter;

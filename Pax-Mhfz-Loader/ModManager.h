@@ -18,6 +18,8 @@ typedef Mod* ( *t_createMod)();
 typedef void (*t_setDllAddy)(int);
 typedef int (*t_setLoaderApi)(const PaxLoaderApi*);
 
+extern PaxLoaderApi loader_api;
+
 typedef struct {
 	std::string name;
 	std::string version;

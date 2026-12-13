@@ -46,7 +46,7 @@ void InitImGUI(LPDIRECT3DDEVICE9 lpDevice) {
 HRESULT __stdcall hkEndScene(IDirect3DDevice9* pDevice) {
     
     if (!init) {
-        if (*(DWORD*)OffsetByDll(0xE7FFF3C) == 0)
+        if (*(DWORD*)OffsetByDll(anchors->stage_struct) == 0)
             return pEndScene(pDevice);
 
         crash_note_game_thread();
@@ -110,8 +110,8 @@ LRESULT WINAPI WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 void IMGuiInjection::hookEndScene() {
     log_line("Starting DX9 Hooking process...");
     InitializeCriticalSection(&imgui_lock);
-    window = *(HWND*)OffsetByDll(0xE811A38);
-    IDirect3DDevice9* pDevice = *(IDirect3DDevice9**)OffsetByDll(0xE811A3C);
+    window = *(HWND*)OffsetByDll(anchors->hwnd);
+    IDirect3DDevice9* pDevice = *(IDirect3DDevice9**)OffsetByDll(anchors->d3d_device);
     log_line("Game window 0x%X, game device 0x%X", (DWORD)window, (DWORD)pDevice);
 
     void** vTable = *reinterpret_cast<void***>(pDevice);

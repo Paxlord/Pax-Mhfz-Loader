@@ -15,7 +15,6 @@ PaxLoaderApi loader_api = { PAX_HGE, patch_write_bytes, patch_detour_jmp, patch_
 
 typedef int(__cdecl* game_core)();
 game_core gc;
-DWORD game_core_addy = 0x89BE10;
 
 int hk_game_core() {
 	
@@ -203,8 +202,8 @@ void ModManager::InitializeImGUI(ImGuiContext* ctx) {
 }
 
 void ModManager::HookUpdates() {
-	MH_CreateHook((LPVOID)OffsetByDll(game_core_addy), (LPVOID)hk_game_core, (LPVOID*)&gc);
-	MH_EnableHook((LPVOID)OffsetByDll(game_core_addy));
+	MH_CreateHook((LPVOID)OffsetByDll(anchors->game2), (LPVOID)hk_game_core, (LPVOID*)&gc);
+	MH_EnableHook((LPVOID)OffsetByDll(anchors->game2));
 }
 
 void ModManager::ParseConfigArray(json config_json, std::string array_key, std::vector<Mod_Config_List*> &dest_array) {
