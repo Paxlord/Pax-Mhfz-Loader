@@ -2,8 +2,6 @@
 #include <string>
 #include "imgui/imgui.h"
 
-#pragma comment(lib, "libMinHook.x86.lib")
-
 typedef void* (*createImageData)(std::string);
 
 class Mod {

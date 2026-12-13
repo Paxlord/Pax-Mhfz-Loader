@@ -5,7 +5,6 @@
 #include "imgui/imgui_impl_win32.h"
 
 #include <d3d9.h>
-#include <d3dx9.h>
 #include <MinHook.h>
 #include <iostream>
 

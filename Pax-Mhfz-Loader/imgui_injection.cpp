@@ -11,7 +11,6 @@ Reset oReset;
 WNDPROC oWndProc;
 HWND window;
 
-LPD3DXFONT pFont;
 LPDIRECT3DDEVICE9 game_pDevice;
 
 bool init = false;
@@ -167,7 +166,10 @@ HWND IMGuiInjection::getWindowHandle() {
     return window;
 }
 
+typedef HRESULT(WINAPI* t_D3DXCreateTextureFromFileA)(IDirect3DDevice9* device, LPCSTR path, IDirect3DTexture9** texture);
+
 void* IMGuiInjection::CreateDx9Tex(std::string tex_path) {
+    t_D3DXCreateTextureFromFileA D3DXCreateTextureFromFileA = (t_D3DXCreateTextureFromFileA)GetProcAddress(GetModuleHandleA("d3dx9_43.dll"), "D3DXCreateTextureFromFileA");
     PDIRECT3DTEXTURE9 pTexture = NULL;
     std::cout << dye::yellow("[MODLOADER] ") << "Creating dx9 texture pointer from file : " << tex_path << std::endl;
     HRESULT hr = D3DXCreateTextureFromFileA(game_pDevice, tex_path.c_str(), &pTexture);

@@ -11,8 +11,6 @@
 #include "color.hpp"
 
 #pragma comment(lib, "d3d9.lib")
-#pragma comment(lib, "d3dx9.lib")
-#pragma comment(lib, "libMinHook.x86.lib")
 
 HINSTANCE dll_handle;
 HANDLE loader_thread;
