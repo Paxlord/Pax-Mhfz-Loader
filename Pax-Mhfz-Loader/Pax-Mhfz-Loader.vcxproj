@@ -167,8 +167,10 @@
   <ItemGroup>
     <ClInclude Include="..\..\..\..\Downloads\color.hpp" />
     <ClInclude Include="crash.h" />
+    <ClInclude Include="d3d8_types.h" />
     <ClInclude Include="framework.h" />
     <ClInclude Include="globals.h" />
+    <ClInclude Include="imgui_impl_dx8.h" />
     <ClInclude Include="imgui_injection.h" />
     <ClInclude Include="loader_api.h" />
     <ClInclude Include="log.h" />
@@ -187,6 +189,7 @@
     <ClCompile Include="imgui\imgui_impl_win32.cpp" />
     <ClCompile Include="imgui\imgui_tables.cpp" />
     <ClCompile Include="imgui\imgui_widgets.cpp" />
+    <ClCompile Include="imgui_impl_dx8.cpp" />
     <ClCompile Include="imgui_injection.cpp" />
     <ClCompile Include="log.cpp" />
     <ClCompile Include="minhook\buffer.c" />
