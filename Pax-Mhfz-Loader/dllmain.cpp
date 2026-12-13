@@ -20,6 +20,7 @@ void SetMhfDllAddy() {
             mhfdll_addy = (int)hge;
             anchors = &HGE_ANCHORS;
             loader_api.edition = PAX_HGE;
+            loader_api.game_base = mhfdll_addy;
             return;
         }
 
@@ -28,6 +29,7 @@ void SetMhfDllAddy() {
             mhfdll_addy = (int)lge;
             anchors = &LGE_ANCHORS;
             loader_api.edition = PAX_LGE;
+            loader_api.game_base = mhfdll_addy;
             return;
         }
 

@@ -22,6 +22,11 @@ int hk_game_core() {
 		mod->OnUpdateQuest();
 	}
 
+	for (const auto& c_mod : ModManager::GetInstance()->GetCModList()) {
+		if (c_mod.callbacks.update_quest)
+			c_mod.callbacks.update_quest();
+	}
+
 	return gc();
 }
 
@@ -36,6 +41,10 @@ ModManager* ModManager::GetInstance() {
 
 const std::vector<Mod*>& ModManager::GetModList() {
 	return mod_list;
+}
+
+const std::vector<CMod>& ModManager::GetCModList() {
+	return c_mod_list;
 }
 
 void LoadINIConfig() {
@@ -75,6 +84,21 @@ ModManager::ModManager() {
 			continue;
 		}
 		
+		PaxModInit pax_mod_init = (PaxModInit)(GetProcAddress(dll_handle, "pax_mod_init"));
+		if (pax_mod_init) {
+			CMod c_mod = {};
+			pax_mod_init(&loader_api, &c_mod.info, &c_mod.callbacks);
+			log_line("Found C mod : %s at path : %s", c_mod.info.name, absolute_path.c_str());
+			if (!(c_mod.info.editions & loader_api.edition)) {
+				log_line("'%s' does not support this game edition, skipping...", absolute_path.c_str());
+				FreeLibrary(dll_handle);
+				continue;
+			}
+			if (CheckModValidity(c_mod.info.name, c_mod.info.version, c_mod.info.required_loader_version))
+				c_mod_list.push_back(c_mod);
+			continue;
+		}
+
 		DEBUG_LOG("Get Proc Address...");
 		t_createMod createMod = (t_createMod)(GetProcAddress(dll_handle, "createMod"));
 		t_setDllAddy setDllAddy = (t_setDllAddy)(GetProcAddress(dll_handle, "setDllAddress"));
@@ -103,7 +127,7 @@ ModManager::ModManager() {
 		}
 
 		log_line("Found mod : %s at path : %s", mod->name.c_str(), absolute_path.c_str());
-		if(CheckModValidity(mod))
+		if(CheckModValidity(mod->name, mod->version, mod->required_version))
 			mod_list.push_back(mod);
 	}
 
@@ -147,7 +171,11 @@ void ModManager::AttachAll() {
 	for (const auto& mod : mod_list) {
 		mod->OnAttach();
 	}
-	log_line("Attached %d mods successfully.", (int)mod_list.size());
+	for (const auto& c_mod : c_mod_list) {
+		if (c_mod.callbacks.attach)
+			c_mod.callbacks.attach();
+	}
+	log_line("Attached %d mods successfully.", (int)(mod_list.size() + c_mod_list.size()));
 
 }
 
@@ -174,9 +202,12 @@ void ModManager::DrawModMenu() {
 	}
 
 	if (ImGui::CollapsingHeader("Mod List")) {
-		ImGui::Text("%d Active mods", mod_list.size());
+		ImGui::Text("%d Active mods", (int)(mod_list.size() + c_mod_list.size()));
 		for (const auto& mod : mod_list) {
 			ImGui::Text("%s - v.%s", mod->name.c_str(), mod->version.c_str());
+		}
+		for (const auto& c_mod : c_mod_list) {
+			ImGui::Text("%s - v.%s", c_mod.info.name, c_mod.info.version);
 		}
 	}
 
@@ -215,19 +246,25 @@ void ModManager::ParseConfigArray(json config_json, std::string array_key, std::
 	}
 }
 
-bool ModManager::CheckModValidity(Mod* mod) {
+bool ModManager::CheckModValidity(const std::string& name, const std::string& version, int required_version) {
 
 	//Check if mod name already exists in list
 	for (const auto& loaded_mod : mod_list) {
-		if (loaded_mod->name == mod->name) {
-			log_line("Mod %s has already been loaded.", mod->name.c_str());
+		if (loaded_mod->name == name) {
+			log_line("Mod %s has already been loaded.", name.c_str());
+			return false;
+		}
+	}
+	for (const auto& c_mod : c_mod_list) {
+		if (name == c_mod.info.name) {
+			log_line("Mod %s has already been loaded.", name.c_str());
 			return false;
 		}
 	}
 
 	//Match mod loader version
-	if (mod->required_version > VERSION) {
-		log_line("Missmatched version between loader (%d) and %s required version (%d) Please update the loader to run this mod.", VERSION, mod->name.c_str(), mod->required_version);
+	if (required_version > VERSION) {
+		log_line("Missmatched version between loader (%d) and %s required version (%d) Please update the loader to run this mod.", VERSION, name.c_str(), required_version);
 		return false;
 	}
 
@@ -235,11 +272,11 @@ bool ModManager::CheckModValidity(Mod* mod) {
 	if (allowed.size() > 0) {
 		bool is_in = false;
 		for (const auto &mod_entry : allowed) {
-			if (mod_entry->name == mod->name) {
+			if (mod_entry->name == name) {
 				is_in = true;
 
-				if (mod_entry->version != mod->version && mod_entry->version != "any") {
-					log_line("Missmatched mod version in allowed list for mod %s only version %s is allowed. But found %s", mod->name.c_str(), mod_entry->version.c_str(), mod->version.c_str());
+				if (mod_entry->version != version && mod_entry->version != "any") {
+					log_line("Missmatched mod version in allowed list for mod %s only version %s is allowed. But found %s", name.c_str(), mod_entry->version.c_str(), version.c_str());
 					return false;
 				}
 
@@ -248,7 +285,7 @@ bool ModManager::CheckModValidity(Mod* mod) {
 		}
 
 		if (!is_in) {
-			log_line("Allowed mod list set but mod %s isn't in it.", mod->name.c_str());
+			log_line("Allowed mod list set but mod %s isn't in it.", name.c_str());
 			return false;
 		}
 	}
@@ -259,7 +296,7 @@ bool ModManager::CheckModValidity(Mod* mod) {
 void ModManager::CheckRequired() {
 	
 	if (required.size() <= 0) return;
-	if (mod_list.size() < required.size()) {
+	if (mod_list.size() + c_mod_list.size() < required.size()) {
 		std::string str = "Required list has more mods than loaded mod list. Terminating...";
 		MessageBoxA(NULL, str.c_str(), "Required list error", MB_ICONWARNING | MB_OK);
 		Sleep(100);
@@ -272,6 +309,10 @@ void ModManager::CheckRequired() {
 	for (const auto& mod : mod_list) {
 		set.insert(mod->name);
 		mod_list_version_lookup.insert({ mod->name, mod->version });
+	}
+	for (const auto& c_mod : c_mod_list) {
+		set.insert(c_mod.info.name);
+		mod_list_version_lookup.insert({ c_mod.info.name, c_mod.info.version });
 	}
 
 	for (const auto& required_mod : required) {

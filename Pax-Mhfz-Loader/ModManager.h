@@ -11,6 +11,7 @@
 #include "globals.h"
 #include "mod.h"
 #include "loader_api.h"
+#include "pax_mod.h"
 
 using json = nlohmann::json;
 
@@ -25,16 +26,23 @@ typedef struct {
 	std::string version;
 } Mod_Config_List;
 
+struct CMod {
+	PaxModInfo info;
+	PaxModCallbacks callbacks;
+};
+
 class ModManager
 {
 private:
 	std::vector<Mod*> mod_list;
+	std::vector<CMod> c_mod_list;
 	std::vector<Mod_Config_List*> required, allowed;
 	static ModManager* instance;
 	ModManager();
 public:
 	static ModManager* GetInstance();
 	const std::vector<Mod*>& GetModList();
+	const std::vector<CMod>& GetCModList();
 	void AttachAll();
 	void DetachAll();
 	void OnInitImGUIAll();
@@ -45,7 +53,7 @@ public:
 
 	void LoadConfig();
 	void ParseConfigArray(json config_json, std::string array_key, std::vector<Mod_Config_List*> &dest_array);
-	bool CheckModValidity(Mod* mod);
+	bool CheckModValidity(const std::string& name, const std::string& version, int required_version);
 	void CheckRequired();
 };
 
