@@ -5,14 +5,8 @@
 #include "patch.h"
 #include "log.h"
 
-struct Patch {
-	HMODULE mod;
-	DWORD address;
-	int size;
-};
-
-static Patch patches[4096];
-static int patch_count;
+Patch patches[4096];
+int patch_count;
 
 static void patch_module_name(HMODULE module, char* out, int out_size) {
 	char path[MAX_PATH];

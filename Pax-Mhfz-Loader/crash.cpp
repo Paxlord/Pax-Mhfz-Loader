@@ -6,6 +6,7 @@
 #include "crash.h"
 #include "globals.h"
 #include "log.h"
+#include "patch.h"
 
 #pragma comment(lib, "dbghelp.lib")
 
@@ -50,6 +51,13 @@ static const char* crash_code_name(DWORD code) {
 	return "UNKNOWN";
 }
 
+static void crash_module_name(HMODULE module, char* out, int out_size) {
+	char path[MAX_PATH];
+	GetModuleFileNameA(module, path, MAX_PATH);
+	const char* name = strrchr(path, '\\') ? strrchr(path, '\\') + 1 : path;
+	strncpy_s(out, out_size, name, _TRUNCATE);
+}
+
 static void crash_describe(DWORD addr, char* out, int out_size) {
 	HMODULE module;
 	if (!GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)addr, &module)) {
@@ -57,9 +65,8 @@ static void crash_describe(DWORD addr, char* out, int out_size) {
 		return;
 	}
 
-	char path[MAX_PATH];
-	GetModuleFileNameA(module, path, MAX_PATH);
-	const char* name = strrchr(path, '\\') ? strrchr(path, '\\') + 1 : path;
+	char name[MAX_PATH];
+	crash_module_name(module, name, sizeof(name));
 	int len = snprintf(out, out_size, "%s+0x%X", name, addr - (DWORD)module);
 
 	char symbol_buffer[sizeof(SYMBOL_INFO) + 256];
@@ -75,6 +82,24 @@ static const char* crash_thread_name(DWORD tid) {
 	if (tid == crash_game_thread) return "game thread";
 	if (tid == GetWindowThreadProcessId(*(HWND*)OffsetByDll(0xE811A38), NULL)) return "window thread";
 	return "other thread";
+}
+
+static void crash_print_patch(const char* prefix, Patch* patch) {
+	char mod[MAX_PATH];
+	char where[512];
+	crash_module_name(patch->mod, mod, sizeof(mod));
+	crash_describe(patch->address, where, sizeof(where));
+	crash_print("%s%s patched %s (%d bytes)\n", prefix, mod, where, patch->size);
+}
+
+static void crash_print_patches_near(DWORD addr) {
+	for (int i = 0; i < patch_count; i++) {
+		Patch* patch = &patches[i];
+		if (addr >= patch->address && addr < patch->address + patch->size)
+			crash_print_patch("  inside a patch: ", patch);
+		else if (addr >= patch->address + patch->size && addr < patch->address + patch->size + 16)
+			crash_print_patch("  just after a patch: ", patch);
+	}
 }
 
 static bool crash_is_code(DWORD addr) {
@@ -156,6 +181,7 @@ static void crash_build_report() {
 		crash_print("  %s address 0x%08X\n", kind, (DWORD)record->ExceptionInformation[1]);
 	}
 	crash_print("thread %lu (%s)\n", crash_thread, crash_thread_name(crash_thread));
+	crash_print_patches_near((DWORD)record->ExceptionAddress);
 
 	crash_print("\nregisters\n");
 	crash_print("  eax=%08X ebx=%08X ecx=%08X edx=%08X\n", ctx->Eax, ctx->Ebx, ctx->Ecx, ctx->Edx);
@@ -163,6 +189,10 @@ static void crash_build_report() {
 	crash_print("  eip=%08X eflags=%08X\n", ctx->Eip, ctx->EFlags);
 
 	crash_print_stack(ctx);
+
+	crash_print("\npatches (%d)\n", patch_count);
+	for (int i = 0; i < patch_count; i++)
+		crash_print_patch("  ", &patches[i]);
 
 	crash_print("\nmodules\n");
 	HMODULE modules[512];
