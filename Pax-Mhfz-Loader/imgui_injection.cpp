@@ -3,6 +3,8 @@
 #include <ini.h>
 #include "color.hpp"
 #include "crash.h"
+#include "d3d8_types.h"
+#include <iterator>
 
 typedef HRESULT(__stdcall* EndScene)(IDirect3DDevice9* pDevice);
 typedef HRESULT(APIENTRY* Reset)(IDirect3DDevice9*, D3DPRESENT_PARAMETERS*);
@@ -153,4 +155,27 @@ void* IMGuiInjection::CreateDx9Tex(std::string tex_path) {
         return NULL;
     }
     return reinterpret_cast<void*>(pTexture);
+}
+
+typedef HRESULT(__stdcall* t_D3DXCreateTextureFromFileInMemory)(IDirect3DDevice8* device, const void* data, UINT size, IDirect3DTexture8** texture);
+
+void* IMGuiInjection::CreateDx8Tex(std::string tex_path) {
+    t_D3DXCreateTextureFromFileInMemory D3DXCreateTextureFromFileInMemory = (t_D3DXCreateTextureFromFileInMemory)OffsetByDll(0x158AC15);
+    log_line("Creating dx8 texture pointer from file : %s", tex_path.c_str());
+
+    std::ifstream file(tex_path, std::ios::binary);
+    if (!file) {
+        log_line("Failed to open texture file");
+        return NULL;
+    }
+    std::string data((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+
+    IDirect3DDevice8* device = *(IDirect3DDevice8**)OffsetByDll(anchors->d3d_device);
+    IDirect3DTexture8* texture = NULL;
+    HRESULT hr = D3DXCreateTextureFromFileInMemory(device, data.data(), (UINT)data.size(), &texture);
+    if (FAILED(hr)) {
+        log_line("Failed to create texture with code %X", hr);
+        return NULL;
+    }
+    return reinterpret_cast<void*>(texture);
 }

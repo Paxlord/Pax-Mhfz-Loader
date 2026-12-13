@@ -14,4 +14,5 @@
 namespace IMGuiInjection{
 	void hookEndScene();
 	void* CreateDx9Tex(std::string);
+	void* CreateDx8Tex(std::string);
 }
