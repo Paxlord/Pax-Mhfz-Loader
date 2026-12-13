@@ -30,7 +30,7 @@ private:
 	ModManager();
 public:
 	static ModManager* GetInstance();
-	std::vector<Mod*> GetModList();
+	const std::vector<Mod*>& GetModList();
 	void AttachAll();
 	void DetachAll();
 	void OnInitImGUIAll();

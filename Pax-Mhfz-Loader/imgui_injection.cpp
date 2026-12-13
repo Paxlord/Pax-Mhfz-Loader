@@ -16,7 +16,7 @@ LPDIRECT3DDEVICE9 game_pDevice;
 
 bool init = false;
 bool showMenu = true;
-bool initImgui = false;
+bool f12_was_down = false;
 
 void InitImGUI(LPDIRECT3DDEVICE9 lpDevice) {
     ImGui::CreateContext();
@@ -62,8 +62,10 @@ HRESULT __stdcall hkEndScene(IDirect3DDevice9* pDevice) {
     ImGui_ImplWin32_NewFrame();
     ImGui::NewFrame();
     
-    if (GetAsyncKeyState(VK_F12) & 1)
+    bool f12_down = (GetAsyncKeyState(VK_F12) & 0x8000) != 0;
+    if (f12_down && !f12_was_down && GetForegroundWindow() == window)
         showMenu = !showMenu;
+    f12_was_down = f12_down;
 
     ImGui::GetIO().MouseDrawCursor = showMenu;
     if (showMenu == true && mhfdll_addy) {

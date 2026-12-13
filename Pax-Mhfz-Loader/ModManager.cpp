@@ -1,6 +1,6 @@
 #include "ModManager.h"
 #include "color.hpp"
-#include "imgui_injection.h";
+#include "imgui_injection.h"
 #include <ini.h>
 
 #include <fstream>
@@ -11,7 +11,7 @@
 namespace fs = std::filesystem;
 bool dont_show = false;
 
-typedef int(__thiscall* game_core)();
+typedef int(__cdecl* game_core)();
 game_core gc;
 DWORD game_core_addy = 0x89BE10;
 
@@ -33,7 +33,7 @@ ModManager* ModManager::GetInstance() {
 	return instance;
 }
 
-std::vector<Mod*> ModManager::GetModList() {
+const std::vector<Mod*>& ModManager::GetModList() {
 	return mod_list;
 }
 
@@ -110,7 +110,11 @@ void ModManager::LoadConfig() {
 		return;
 	}
 
-	json config_json = json::parse(f);
+	json config_json = json::parse(f, nullptr, false, true);
+	if (config_json.is_discarded()) {
+		log_line("config.json is not valid json, ignoring it");
+		return;
+	}
 	if(config_json.contains("no_lge"))
 		NO_LGE = config_json["no_lge"].template get<bool>();
 

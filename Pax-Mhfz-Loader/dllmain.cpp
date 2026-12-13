@@ -2,7 +2,6 @@
 #include <stdlib.h>
 #include <iostream>
 #include <fstream>
-#include <TlHelp32.h>
 #include <tchar.h>
 
 #include "imgui_injection.h"
@@ -13,38 +12,6 @@
 
 HINSTANCE dll_handle;
 HANDLE loader_thread;
-
-//See Thread Walking page of the MDN Docs
-std::vector<HANDLE> ListProcessThreads(DWORD dwOwnerPID) {
-
-    HANDLE hthreadsnapshot = INVALID_HANDLE_VALUE;
-    THREADENTRY32 tentry;
-    std::vector<HANDLE> thread_list;
-
-    hthreadsnapshot = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
-    if (hthreadsnapshot == INVALID_HANDLE_VALUE)
-        return thread_list;
-    
-    tentry.dwSize = sizeof(THREADENTRY32);
-
-    if (!Thread32First(hthreadsnapshot, &tentry)) {
-        CloseHandle(hthreadsnapshot);
-        return thread_list;
-    }
-
-    do {
-        if (tentry.th32OwnerProcessID == dwOwnerPID)
-        {
-            HANDLE thread_handle = OpenThread(THREAD_SUSPEND_RESUME, FALSE, tentry.th32ThreadID);
-            if (thread_handle && tentry.th32ThreadID != GetThreadId(GetCurrentThread()))
-                thread_list.push_back(thread_handle);
-        }
-    } while (Thread32Next(hthreadsnapshot, &tentry));
-
-    CloseHandle(hthreadsnapshot);
-    return thread_list;
-
-}
 
 DWORD __stdcall EjectThread(LPVOID lpParameter) {
     Sleep(100);
@@ -70,22 +37,10 @@ bool SetMhfDllAddy() {
     return true;
 }
 
-void SuspendThreads(std::vector<HANDLE> list) {
-    for (const auto handle : list) {
-        SuspendThread(handle);
-    }
-}
-
-void ResumeThreads(std::vector<HANDLE> list) {
-    for (const auto handle : list) {
-        ResumeThread(handle);
-    }
-}
-
 DWORD WINAPI Loader(HMODULE base) {
 
     //Version.dll injects on launcher startup, so we're setting the thread in an infinite loop until the actual game is launched
-    SetMhfDllAddy();
+    bool hge = SetMhfDllAddy();
 
     //Creating debug console
     AllocConsole();
@@ -93,9 +48,7 @@ DWORD WINAPI Loader(HMODULE base) {
     freopen_s(&fp, "CONOUT$", "w", stdout);
     log_open();
 
-    std::vector<HANDLE> list = ListProcessThreads(GetCurrentProcessId());
-
-    if (SetMhfDllAddy()) {
+    if (hge) {
         log_line("mhfo-hd.dll address found: 0x%X", mhfdll_addy);
 
         //First suspension to initialize the loader itself
