@@ -1,6 +1,7 @@
 #include "ModManager.h"
 #include "color.hpp"
 #include "imgui_injection.h"
+#include "patch.h"
 #include <ini.h>
 
 #include <fstream>
@@ -10,7 +11,7 @@
 	
 namespace fs = std::filesystem;
 bool dont_show = false;
-PaxLoaderApi loader_api = { PAX_HGE };
+PaxLoaderApi loader_api = { PAX_HGE, patch_write_bytes, patch_detour_jmp, patch_detour_call };
 
 typedef int(__cdecl* game_core)();
 game_core gc;

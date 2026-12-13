@@ -173,6 +173,7 @@
     <ClInclude Include="loader_api.h" />
     <ClInclude Include="log.h" />
     <ClInclude Include="mod.h" />
+    <ClInclude Include="patch.h" />
     <ClInclude Include="ModManager.h" />
     <ClInclude Include="pch.h" />
   </ItemGroup>
@@ -193,6 +194,7 @@
     <ClCompile Include="minhook\hook.c" />
     <ClCompile Include="minhook\trampoline.c" />
     <ClCompile Include="ModManager.cpp" />
+    <ClCompile Include="patch.cpp" />
     <ClCompile Include="pch.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Create</PrecompiledHeader>
