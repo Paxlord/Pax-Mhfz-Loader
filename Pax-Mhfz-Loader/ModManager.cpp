@@ -10,6 +10,7 @@
 	
 namespace fs = std::filesystem;
 bool dont_show = false;
+PaxLoaderApi loader_api = { PAX_HGE };
 
 typedef int(__cdecl* game_core)();
 game_core gc;
@@ -85,6 +86,15 @@ ModManager::ModManager() {
 
 		DEBUG_LOG("Passing dll context...");
 		setDllAddy(mhfdll_addy);
+
+		t_setLoaderApi setLoaderApi = (t_setLoaderApi)(GetProcAddress(dll_handle, "setLoaderApi"));
+		int editions = setLoaderApi ? setLoaderApi(&loader_api) : PAX_HGE;
+		if (!(editions & loader_api.edition)) {
+			log_line("'%s' does not support this game edition, skipping...", absolute_path.c_str());
+			FreeLibrary(dll_handle);
+			continue;
+		}
+
 		DEBUG_LOG("Creating Instance...");
 		Mod* mod = createMod();
 		if (!mod) {

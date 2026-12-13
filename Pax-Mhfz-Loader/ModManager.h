@@ -10,11 +10,13 @@
 #include "imgui/imgui.h"
 #include "globals.h"
 #include "mod.h"
+#include "loader_api.h"
 
 using json = nlohmann::json;
 
 typedef Mod* ( *t_createMod)();
 typedef void (*t_setDllAddy)(int);
+typedef int (*t_setLoaderApi)(const PaxLoaderApi*);
 
 typedef struct {
 	std::string name;
