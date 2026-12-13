@@ -10,6 +10,7 @@ Reset oReset;
 
 WNDPROC oWndProc;
 HWND window;
+CRITICAL_SECTION imgui_lock;
 
 LPDIRECT3DDEVICE9 game_pDevice;
 
@@ -50,10 +51,13 @@ HRESULT __stdcall hkEndScene(IDirect3DDevice9* pDevice) {
         log_line("Attaching all mods...");
         ModManager::GetInstance()->AttachAll();
         ModManager::GetInstance()->HookUpdates();
+        EnterCriticalSection(&imgui_lock);
         InitImGUI(pDevice);
+        LeaveCriticalSection(&imgui_lock);
         init = true;
     }
 
+    EnterCriticalSection(&imgui_lock);
     ImGui_ImplDX9_NewFrame();
     ImGui_ImplWin32_NewFrame();
     ImGui::NewFrame();
@@ -73,7 +77,8 @@ HRESULT __stdcall hkEndScene(IDirect3DDevice9* pDevice) {
     ImGui::EndFrame();
     ImGui::Render();
     ImGui_ImplDX9_RenderDrawData(ImGui::GetDrawData());
-    
+    LeaveCriticalSection(&imgui_lock);
+
     return pEndScene(pDevice);
 }
 
@@ -88,14 +93,19 @@ HRESULT APIENTRY hkReset(IDirect3DDevice9* pDevice, D3DPRESENT_PARAMETERS* pPres
 extern LRESULT ImGui_ImplWin32_WndProcHandler(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
 LRESULT WINAPI WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
-    if (showMenu && ImGui_ImplWin32_WndProcHandler(hwnd, msg, wParam, lParam)) {
-        return true;
+    if (showMenu) {
+        EnterCriticalSection(&imgui_lock);
+        LRESULT handled = ImGui_ImplWin32_WndProcHandler(hwnd, msg, wParam, lParam);
+        LeaveCriticalSection(&imgui_lock);
+        if (handled)
+            return true;
     }
     return CallWindowProc(oWndProc, hwnd, msg, wParam, lParam);
 }
 
 void IMGuiInjection::hookEndScene() {
     log_line("Starting DX9 Hooking process...");
+    InitializeCriticalSection(&imgui_lock);
     window = *(HWND*)OffsetByDll(0xE811A38);
     IDirect3DDevice9* pDevice = *(IDirect3DDevice9**)OffsetByDll(0xE811A3C);
     log_line("Game window 0x%X, game device 0x%X", (DWORD)window, (DWORD)pDevice);
