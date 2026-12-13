@@ -21,7 +21,7 @@ inline const GameAnchors LGE_ANCHORS = { "mhfo.dll", 0x880360, 0x5BC830C, 0x5BD9
 
 inline const GameAnchors* anchors = &HGE_ANCHORS;
 inline int mhfdll_addy = 0;
-inline const int VERSION = 3;
+inline const int VERSION = 4;
 
 inline int OffsetByDll(int addy) {
 	return addy + mhfdll_addy;
