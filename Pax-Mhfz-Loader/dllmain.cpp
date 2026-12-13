@@ -9,6 +9,7 @@
 #include "globals.h"
 #include "color.hpp"
 #include "log.h"
+#include "crash.h"
 
 HINSTANCE dll_handle;
 HANDLE loader_thread;
@@ -50,6 +51,7 @@ DWORD WINAPI Loader(HMODULE base) {
 
     if (hge) {
         log_line("mhfo-hd.dll address found: 0x%X", mhfdll_addy);
+        crash_install();
 
         //First suspension to initialize the loader itself
         log_line("Loading mod files to loader...");

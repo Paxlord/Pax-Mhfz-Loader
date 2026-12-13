@@ -2,6 +2,7 @@
 #include <fstream>
 #include <ini.h>
 #include "color.hpp"
+#include "crash.h"
 
 typedef HRESULT(__stdcall* EndScene)(IDirect3DDevice9* pDevice);
 typedef HRESULT(APIENTRY* Reset)(IDirect3DDevice9*, D3DPRESENT_PARAMETERS*);
@@ -48,6 +49,7 @@ HRESULT __stdcall hkEndScene(IDirect3DDevice9* pDevice) {
         if (*(DWORD*)OffsetByDll(0xE7FFF3C) == 0)
             return pEndScene(pDevice);
 
+        crash_note_game_thread();
         log_line("Attaching all mods...");
         ModManager::GetInstance()->AttachAll();
         ModManager::GetInstance()->HookUpdates();
