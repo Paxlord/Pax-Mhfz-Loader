@@ -30,6 +30,32 @@ int hk_game_core() {
 	return gc();
 }
 
+static void* original_lobby_task;
+
+static void __cdecl lobby_update() {
+	for (const auto& c_mod : ModManager::GetInstance()->GetCModList()) {
+		if (c_mod.callbacks.update_lobby)
+			c_mod.callbacks.update_lobby();
+	}
+}
+
+static void __declspec(naked) hk_lobby_task() {
+	__asm {
+		pushad
+		sub esp, 16
+		movdqu [esp], xmm0
+		mov eax, [esp + 52]
+		cmp byte ptr [eax + 8], 2
+		jne done
+		call lobby_update
+	done:
+		movdqu xmm0, [esp]
+		add esp, 16
+		popad
+		jmp original_lobby_task
+	}
+}
+
 ModManager* ModManager::instance = nullptr;
 
 ModManager* ModManager::GetInstance() {
@@ -233,6 +259,10 @@ void ModManager::InitializeImGUI(ImGuiContext* ctx) {
 void ModManager::HookUpdates() {
 	MH_CreateHook((LPVOID)OffsetByDll(anchors->game2), (LPVOID)hk_game_core, (LPVOID*)&gc);
 	MH_EnableHook((LPVOID)OffsetByDll(anchors->game2));
+
+	MH_STATUS lobby = MH_CreateHook((LPVOID)OffsetByDll(anchors->lobby_task), (LPVOID)hk_lobby_task, &original_lobby_task);
+	MH_EnableHook((LPVOID)OffsetByDll(anchors->lobby_task));
+	log_line("Lobby update hook: %s", MH_StatusToString(lobby));
 }
 
 void ModManager::ParseConfigArray(json config_json, std::string array_key, std::vector<Mod_Config_List*> &dest_array) {

@@ -14,10 +14,11 @@ struct GameAnchors {
 	int set_filter_import;
 	int end_scene_slot;
 	int reset_slot;
+	int lobby_task;
 };
 
-inline const GameAnchors HGE_ANCHORS = { "mhfo-hd.dll", 0x89BE10, 0xE7FFF3C, 0xE811A3C, 0xE811A38, 0x15D2104, 42, 16 };
-inline const GameAnchors LGE_ANCHORS = { "mhfo.dll", 0x880360, 0x5BC830C, 0x5BD9E0C, 0x5BD9E08, 0x15DD1F4, 35, 14 };
+inline const GameAnchors HGE_ANCHORS = { "mhfo-hd.dll", 0x89BE10, 0xE7FFF3C, 0xE811A3C, 0xE811A38, 0x15D2104, 42, 16, 0x89D790 };
+inline const GameAnchors LGE_ANCHORS = { "mhfo.dll", 0x880360, 0x5BC830C, 0x5BD9E0C, 0x5BD9E08, 0x15DD1F4, 35, 14, 0x881CC0 };
 
 inline const GameAnchors* anchors = &HGE_ANCHORS;
 inline int mhfdll_addy = 0;
