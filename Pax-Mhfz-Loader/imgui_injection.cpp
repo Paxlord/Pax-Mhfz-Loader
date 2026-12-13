@@ -4,10 +4,11 @@
 #include "color.hpp"
 #include "crash.h"
 #include "d3d8_types.h"
+#include "imgui_impl_dx8.h"
 #include <iterator>
 
-typedef HRESULT(__stdcall* EndScene)(IDirect3DDevice9* pDevice);
-typedef HRESULT(APIENTRY* Reset)(IDirect3DDevice9*, D3DPRESENT_PARAMETERS*);
+typedef HRESULT(__stdcall* EndScene)(void* pDevice);
+typedef HRESULT(__stdcall* Reset)(void* pDevice, void* pPresentationParameters);
 EndScene pEndScene;
 Reset oReset;
 
@@ -21,17 +22,20 @@ bool init = false;
 bool showMenu = true;
 bool f12_was_down = false;
 
-void InitImGUI(LPDIRECT3DDEVICE9 lpDevice) {
+void InitImGUI(void* lpDevice) {
     ImGui::CreateContext();
 
     ModManager::GetInstance()->InitializeImGUI(ImGui::GetCurrentContext());
-    game_pDevice = lpDevice;
+    game_pDevice = (LPDIRECT3DDEVICE9)lpDevice;
     ModManager::GetInstance()->OnInitImGUIAll();
 
     ImGuiIO& io = ImGui::GetIO();
     //io.ConfigFlags = ImGuiConfigFlags_NoMouseCursorChange;
     ImGui_ImplWin32_Init(window);
-    ImGui_ImplDX9_Init(lpDevice);
+    if (loader_api.edition == PAX_LGE)
+        ImGui_ImplDX8_Init((IDirect3DDevice8*)lpDevice);
+    else
+        ImGui_ImplDX9_Init((IDirect3DDevice9*)lpDevice);
     io.ImeWindowHandle = window;
 
     mINI::INIFile imgui("./paxloader.ini");
@@ -45,7 +49,7 @@ void InitImGUI(LPDIRECT3DDEVICE9 lpDevice) {
 }
 
 
-HRESULT __stdcall hkEndScene(IDirect3DDevice9* pDevice) {
+HRESULT __stdcall hkEndScene(void* pDevice) {
     
     if (!init) {
         if (*(DWORD*)OffsetByDll(anchors->stage_struct) == 0)
@@ -62,7 +66,10 @@ HRESULT __stdcall hkEndScene(IDirect3DDevice9* pDevice) {
     }
 
     EnterCriticalSection(&imgui_lock);
-    ImGui_ImplDX9_NewFrame();
+    if (loader_api.edition == PAX_LGE)
+        ImGui_ImplDX8_NewFrame();
+    else
+        ImGui_ImplDX9_NewFrame();
     ImGui_ImplWin32_NewFrame();
     ImGui::NewFrame();
     
@@ -82,14 +89,22 @@ HRESULT __stdcall hkEndScene(IDirect3DDevice9* pDevice) {
     
     ImGui::EndFrame();
     ImGui::Render();
-    ImGui_ImplDX9_RenderDrawData(ImGui::GetDrawData());
+    if (loader_api.edition == PAX_LGE)
+        ImGui_ImplDX8_RenderDrawData(ImGui::GetDrawData());
+    else
+        ImGui_ImplDX9_RenderDrawData(ImGui::GetDrawData());
     LeaveCriticalSection(&imgui_lock);
 
     return pEndScene(pDevice);
 }
 
-HRESULT APIENTRY hkReset(IDirect3DDevice9* pDevice, D3DPRESENT_PARAMETERS* pPresentationParameters)
+HRESULT __stdcall hkReset(void* pDevice, void* pPresentationParameters)
 {
+    if (loader_api.edition == PAX_LGE) {
+        ImGui_ImplDX8_InvalidateDeviceObjects();
+        return oReset(pDevice, pPresentationParameters);
+    }
+
     ImGui_ImplDX9_InvalidateDeviceObjects();
     HRESULT hr = oReset(pDevice, pPresentationParameters);
     ImGui_ImplDX9_CreateDeviceObjects();
@@ -110,10 +125,10 @@ LRESULT WINAPI WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 }
 
 void IMGuiInjection::hookEndScene() {
-    log_line("Starting DX9 Hooking process...");
+    log_line("Starting %s Hooking process...", loader_api.edition == PAX_LGE ? "DX8" : "DX9");
     InitializeCriticalSection(&imgui_lock);
     window = *(HWND*)OffsetByDll(anchors->hwnd);
-    IDirect3DDevice9* pDevice = *(IDirect3DDevice9**)OffsetByDll(anchors->d3d_device);
+    void* pDevice = *(void**)OffsetByDll(anchors->d3d_device);
     log_line("Game window 0x%X, game device 0x%X", (DWORD)window, (DWORD)pDevice);
 
     void** vTable = *reinterpret_cast<void***>(pDevice);
@@ -123,19 +138,19 @@ void IMGuiInjection::hookEndScene() {
         return;
     }
 
-    if (MH_CreateHook(vTable[42], &hkEndScene, reinterpret_cast<void**>(&pEndScene)) != MH_OK) {
+    if (MH_CreateHook(vTable[anchors->end_scene_slot], &hkEndScene, reinterpret_cast<void**>(&pEndScene)) != MH_OK) {
         log_line("Failed to create hook");
         return;
     }
 
-    if (MH_EnableHook(vTable[42]) != MH_OK) {
+    if (MH_EnableHook(vTable[anchors->end_scene_slot]) != MH_OK) {
         log_line("Failed to enable hook");
         return;
     }
     log_line("Hooked EndScene...");
 
-    MH_CreateHook(vTable[16], &hkReset, reinterpret_cast<void**>(&oReset));
-    MH_EnableHook(vTable[16]);
+    MH_CreateHook(vTable[anchors->reset_slot], &hkReset, reinterpret_cast<void**>(&oReset));
+    MH_EnableHook(vTable[anchors->reset_slot]);
 
     log_line("Hooked Reset...");
 

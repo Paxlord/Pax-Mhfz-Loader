@@ -125,8 +125,6 @@ void ModManager::LoadConfig() {
 		log_line("config.json is not valid json, ignoring it");
 		return;
 	}
-	if(config_json.contains("no_lge"))
-		NO_LGE = config_json["no_lge"].template get<bool>();
 
 	ParseConfigArray(config_json, "required", required);
 	ParseConfigArray(config_json, "allowed", allowed);
@@ -197,7 +195,7 @@ void ModManager::DrawOverlay(bool show_menu) {
 void ModManager::InitializeImGUI(ImGuiContext* ctx) {
 	for (const auto& mod : mod_list) {
 		mod->InitImGUIContext(ctx);
-		mod->SetCreateImageData(IMGuiInjection::CreateDx9Tex);
+		mod->SetCreateImageData(loader_api.edition == PAX_LGE ? IMGuiInjection::CreateDx8Tex : IMGuiInjection::CreateDx9Tex);
 	}
 }
 
@@ -254,12 +252,6 @@ bool ModManager::CheckModValidity(Mod* mod) {
 			return false;
 		}
 	}
-
-	if (mod->hge_only && !NO_LGE) {
-		log_line("Mod %s has the hge_only flag enabled but this loader isn't set as no_lge.", mod->name.c_str());
-		return false;
-	}
-
 
 	return true;
 }
