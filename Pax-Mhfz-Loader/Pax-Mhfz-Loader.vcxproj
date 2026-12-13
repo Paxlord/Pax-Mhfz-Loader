@@ -169,6 +169,7 @@
     <ClInclude Include="framework.h" />
     <ClInclude Include="globals.h" />
     <ClInclude Include="imgui_injection.h" />
+    <ClInclude Include="log.h" />
     <ClInclude Include="mod.h" />
     <ClInclude Include="ModManager.h" />
     <ClInclude Include="pch.h" />
@@ -183,6 +184,7 @@
     <ClCompile Include="imgui\imgui_tables.cpp" />
     <ClCompile Include="imgui\imgui_widgets.cpp" />
     <ClCompile Include="imgui_injection.cpp" />
+    <ClCompile Include="log.cpp" />
     <ClCompile Include="minhook\buffer.c" />
     <ClCompile Include="minhook\hde\hde32.c" />
     <ClCompile Include="minhook\hook.c" />

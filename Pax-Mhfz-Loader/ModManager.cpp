@@ -46,7 +46,7 @@ void LoadINIConfig() {
 	auto dont_show_val = ini_imgui.get("Mod Menu Config").get("dont_show");
 	if (!dont_show_val.empty())
 		dont_show = std::stoi(dont_show_val) != 0;
-	std::cout << dye::yellow("[MODLOADER] ") << "Done with INI config file..." << std::endl;
+	log_line("Done with INI config file...");
 }
 
 
@@ -58,7 +58,7 @@ ModManager::ModManager() {
 	std::string mod_folder = "./mods";
 
 	if (!fs::exists(fs::status(mod_folder))) return;
-	std::cout << dye::yellow("[MODLOADER] ") << "Found mod folder. Parsing..." << std::endl;
+	log_line("Found mod folder. Parsing...");
 	for (const auto& entry : fs::directory_iterator(mod_folder)) {
 		DEBUG_LOG("========PARSING FILE========");
 		DEBUG_LOG("Evaluating file extension...");
@@ -70,7 +70,7 @@ ModManager::ModManager() {
 		DEBUG_LOG("Loading Library");
 		HMODULE dll_handle = LoadLibrary(absolute_path.c_str());
 		if (!dll_handle) {
-			std::cout << dye::yellow("[MODLOADER] ") << "Error while loading dll : '" << absolute_path << "' Skipping..." << std::endl;
+			log_line("Error while loading dll : '%s' Skipping...", absolute_path.c_str());
 			continue;
 		}
 		
@@ -79,7 +79,7 @@ ModManager::ModManager() {
 		t_setDllAddy setDllAddy = (t_setDllAddy)(GetProcAddress(dll_handle, "setDllAddress"));
 
 		if (!createMod || !setDllAddy) {
-			std::cout << dye::yellow("[MODLOADER] ") << "GetProcAddress Failed " << GetLastError() << std::endl;
+			log_line("GetProcAddress Failed %lu", GetLastError());
 			continue;
 		}
 
@@ -88,11 +88,11 @@ ModManager::ModManager() {
 		DEBUG_LOG("Creating Instance...");
 		Mod* mod = createMod();
 		if (!mod) {
-			std::cout << dye::yellow("[MODLOADER] ") << "Error while creating mod instance " << GetLastError() << std::endl;
+			log_line("Error while creating mod instance %lu", GetLastError());
 			continue;
 		}
 
-		std::cout << dye::yellow("[MODLOADER] ") << "Found mod : " << dye::aqua(mod->name) << " at path : " << dye::green(absolute_path) << std::endl;
+		log_line("Found mod : %s at path : %s", mod->name.c_str(), absolute_path.c_str());
 		if(CheckModValidity(mod))
 			mod_list.push_back(mod);
 	}
@@ -102,11 +102,11 @@ ModManager::ModManager() {
 }
 
 void ModManager::LoadConfig() {
-	std::cout << dye::yellow("[MODLOADER] ") << "Loading json config file..." << std::endl;
+	log_line("Loading json config file...");
 
 	std::ifstream f("config.json");
 	if (f.fail()) {
-		std::cout << dye::yellow("[MODLOADER] ") << "Did not find any json file, skipping..." << std::endl;
+		log_line("Did not find any json file, skipping...");
 		return;
 	}
 
@@ -117,27 +117,25 @@ void ModManager::LoadConfig() {
 	ParseConfigArray(config_json, "required", required);
 	ParseConfigArray(config_json, "allowed", allowed);
 
-	std::cout << dye::yellow("[MODLOADER] ") << "Required items:" << std::endl;
+	log_line("Required items:");
 	for (const auto& req : required) {
-		std::cout << req->name << ": " << req->version << ", ";
-		std::cout << std::endl;
+		log_line("%s: %s", req->name.c_str(), req->version.c_str());
 	}
 
-	std::cout << dye::yellow("[MODLOADER] ") << "Allowed items:" << std::endl;
+	log_line("Allowed items:");
 	for (const auto& allow : allowed) {
-		std::cout << allow->name << ": " << allow->version << ", ";
-		std::cout << std::endl;
+		log_line("%s: %s", allow->name.c_str(), allow->version.c_str());
 	}
 
 	f.close();
-	std::cout << dye::yellow("[MODLOADER] ") << "Done with json config file..." << std::endl;
+	log_line("Done with json config file...");
 }
 
 void ModManager::AttachAll() {
 	for (const auto& mod : mod_list) {
 		mod->OnAttach();
 	}
-	std::cout << dye::yellow("[MODLOADER] ") << "Attached " << mod_list.size() << " mods successfully." << std::endl;
+	log_line("Attached %d mods successfully.", (int)mod_list.size());
 
 }
 
@@ -210,14 +208,14 @@ bool ModManager::CheckModValidity(Mod* mod) {
 	//Check if mod name already exists in list
 	for (const auto& loaded_mod : mod_list) {
 		if (loaded_mod->name == mod->name) {
-			std::cout << "Mod " << mod->name << "has already been loaded. " << std::endl;
+			log_line("Mod %s has already been loaded.", mod->name.c_str());
 			return false;
 		}
 	}
 
 	//Match mod loader version
 	if (mod->required_version > VERSION) {
-		std::cout << "Missmatched version between loader (" << VERSION << ") and " << mod->name << " required version (" << mod->required_version << ") Please update the loader to run this mod." << std::endl;
+		log_line("Missmatched version between loader (%d) and %s required version (%d) Please update the loader to run this mod.", VERSION, mod->name.c_str(), mod->required_version);
 		return false;
 	}
 
@@ -229,7 +227,7 @@ bool ModManager::CheckModValidity(Mod* mod) {
 				is_in = true;
 
 				if (mod_entry->version != mod->version && mod_entry->version != "any") {
-					std::cout << "Missmatched mod version in allowed list for mod " << mod->name << " only version " << mod_entry->version << " is allowed. But found " << mod->version << std::endl;
+					log_line("Missmatched mod version in allowed list for mod %s only version %s is allowed. But found %s", mod->name.c_str(), mod_entry->version.c_str(), mod->version.c_str());
 					return false;
 				}
 
@@ -238,13 +236,13 @@ bool ModManager::CheckModValidity(Mod* mod) {
 		}
 
 		if (!is_in) {
-			std::cout << "Allowed mod list set but mod " << mod->name << " isn't in it." << std::endl;
+			log_line("Allowed mod list set but mod %s isn't in it.", mod->name.c_str());
 			return false;
 		}
 	}
 
 	if (mod->hge_only && !NO_LGE) {
-		std::cout << "Mod " << mod->name << " has the hge_only flag enabled but this loader isn't set as no_lge." << std::endl;
+		log_line("Mod %s has the hge_only flag enabled but this loader isn't set as no_lge.", mod->name.c_str());
 		return false;
 	}
 

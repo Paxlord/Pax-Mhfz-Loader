@@ -9,6 +9,7 @@
 #include "ModManager.h"
 #include "globals.h"
 #include "color.hpp"
+#include "log.h"
 
 #pragma comment(lib, "d3d9.lib")
 
@@ -99,16 +100,17 @@ DWORD WINAPI Loader(HMODULE base) {
     AllocConsole();
     FILE* fp;
     freopen_s(&fp, "CONOUT$", "w", stdout);
+    log_open();
 
     std::vector<HANDLE> list = ListProcessThreads(GetCurrentProcessId());
 
     if (SetMhfDllAddy()) {
-        std::cout << dye::yellow("[MODLOADER] ") << "mhfo-hd.dll address found: 0x" << std::hex << mhfdll_addy << std::dec << std::endl;
+        log_line("mhfo-hd.dll address found: 0x%X", mhfdll_addy);
 
         //First suspension to initialize the loader itself
-        std::cout << dye::yellow("[MODLOADER] ") << "Loading mod files to loader..." << std::endl;
+        log_line("Loading mod files to loader...");
         ModManager::GetInstance();
-        std::cout << dye::yellow("[MODLOADER] ") << "Done with mod loading..." << std::endl;
+        log_line("Done with mod loading...");
 
         //Infinite loop until the game manager is initialized
         do {
@@ -117,12 +119,12 @@ DWORD WINAPI Loader(HMODULE base) {
 
         //Second suspension after the game initialized to run mods attach function
         //SuspendThreads(list);
-        std::cout << dye::yellow("[MODLOADER] ") << "Attaching all mods..." << std::endl;
+        log_line("Attaching all mods...");
         ModManagerInit();
         //ResumeThreads(list);
 
         //Once we've loaded every mod, we hook dx9 and display the mods UI
-        std::cout << dye::yellow("[MODLOADER] ") << "Beginning of ImGui Setup..." << std::endl;
+        log_line("Beginning of ImGui Setup...");
         IMGuiInjection::hookEndScene();
 
         ModManager::GetInstance()->HookUpdates();

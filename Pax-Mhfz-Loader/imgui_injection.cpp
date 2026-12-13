@@ -106,11 +106,11 @@ LRESULT WINAPI WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 }
 
 void IMGuiInjection::hookEndScene() {
-    std::cout << dye::yellow("[MODLOADER] ") << "Starting DX9 Hooking process..." << std::endl;
+    log_line("Starting DX9 Hooking process...");
     IDirect3D9* pD3D = Direct3DCreate9(D3D_SDK_VERSION);
 
     if (pD3D == NULL) {
-        std::cout << dye::yellow("[MODLOADER] ") << "Failed to create D3D9" << std::endl;
+        log_line("Failed to create D3D9");
         return;
     }
 
@@ -123,7 +123,7 @@ void IMGuiInjection::hookEndScene() {
 
     HRESULT result = pD3D->CreateDevice(D3DADAPTER_DEFAULT, D3DDEVTYPE_HAL, d3dparams.hDeviceWindow, D3DCREATE_SOFTWARE_VERTEXPROCESSING, &d3dparams, &pDevice);
     if (FAILED(result) || pDevice == NULL) {
-        std::cout << dye::yellow("[MODLOADER] ") << "Failed to Create Device" << std::endl;
+        log_line("Failed to Create Device");
         pD3D->Release();
         return;
     }
@@ -131,27 +131,27 @@ void IMGuiInjection::hookEndScene() {
     void** vTable = *reinterpret_cast<void***>(pDevice);
 
     if (MH_Initialize() != MH_OK) {
-        std::cout << dye::yellow("[MODLOADER] ") << "Failed to initialize MinHook" << std::endl;
+        log_line("Failed to initialize MinHook");
         return;
     }
 
     if (MH_CreateHook(vTable[42], &hkEndScene, reinterpret_cast<void**>(&pEndScene)) != MH_OK) {
-        std::cout << dye::yellow("[MODLOADER] ") << "Failed to create hook" << std::endl;
+        log_line("Failed to create hook");
         return;
     }
 
     if (MH_EnableHook(vTable[42]) != MH_OK) {
-        std::cout << dye::yellow("[MODLOADER] ") << "Failed to enable hook" << std::endl;
+        log_line("Failed to enable hook");
         return;
     }
-    std::cout << dye::yellow("[MODLOADER] ") << "Hooked EndScene..." << std::endl;
+    log_line("Hooked EndScene...");
 
     MH_CreateHook(vTable[16], &hkReset, reinterpret_cast<void**>(&oReset));
     MH_EnableHook(vTable[16]);
 
-    std::cout << dye::yellow("[MODLOADER] ") << "Hooked Reset..." << std::endl;
+    log_line("Hooked Reset...");
 
-    std::cout << dye::yellow("[MODLOADER] ") << "Imgui Injection complete!" << std::endl;
+    log_line("Imgui Injection complete!");
     oWndProc = (WNDPROC)SetWindowLongPtr(window, GWL_WNDPROC, (LONG_PTR)WndProc);
 
     pDevice->Release();
@@ -171,10 +171,10 @@ typedef HRESULT(WINAPI* t_D3DXCreateTextureFromFileA)(IDirect3DDevice9* device, 
 void* IMGuiInjection::CreateDx9Tex(std::string tex_path) {
     t_D3DXCreateTextureFromFileA D3DXCreateTextureFromFileA = (t_D3DXCreateTextureFromFileA)GetProcAddress(GetModuleHandleA("d3dx9_43.dll"), "D3DXCreateTextureFromFileA");
     PDIRECT3DTEXTURE9 pTexture = NULL;
-    std::cout << dye::yellow("[MODLOADER] ") << "Creating dx9 texture pointer from file : " << tex_path << std::endl;
+    log_line("Creating dx9 texture pointer from file : %s", tex_path.c_str());
     HRESULT hr = D3DXCreateTextureFromFileA(game_pDevice, tex_path.c_str(), &pTexture);
     if (FAILED(hr)) {
-        std::cout << dye::yellow("[MODLOADER] ") << "Failed to create texture with code " << std::hex << hr << std::dec << std::endl;
+        log_line("Failed to create texture with code %X", hr);
         return NULL;
     }
     return reinterpret_cast<void*>(pTexture);
