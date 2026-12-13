@@ -17,23 +17,6 @@ bool init = false;
 bool showMenu = true;
 bool initImgui = false;
 
-BOOL CALLBACK EnumWindowCB(HWND hwnd, LPARAM lParam)
-{
-	DWORD lpdwProcessId;
-	GetWindowThreadProcessId(hwnd, &lpdwProcessId);
-	if (GetCurrentProcessId() != lpdwProcessId) {
-		return TRUE;
-	}
-	window = hwnd;
-	return FALSE;
-}
-
-HWND GetProcessWindow() {
-    window = NULL;
-    EnumWindows(EnumWindowCB, NULL);
-    return window;
-}
-
 void InitImGUI(LPDIRECT3DDEVICE9 lpDevice) {
     ImGui::CreateContext();
 
@@ -107,26 +90,9 @@ LRESULT WINAPI WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 
 void IMGuiInjection::hookEndScene() {
     log_line("Starting DX9 Hooking process...");
-    IDirect3D9* pD3D = Direct3DCreate9(D3D_SDK_VERSION);
-
-    if (pD3D == NULL) {
-        log_line("Failed to create D3D9");
-        return;
-    }
-
-    D3DPRESENT_PARAMETERS d3dparams = { 0 };
-    d3dparams.SwapEffect = D3DSWAPEFFECT_DISCARD;
-    d3dparams.hDeviceWindow = window;
-    d3dparams.Windowed = true;
-
-    IDirect3DDevice9* pDevice = NULL;
-
-    HRESULT result = pD3D->CreateDevice(D3DADAPTER_DEFAULT, D3DDEVTYPE_HAL, d3dparams.hDeviceWindow, D3DCREATE_SOFTWARE_VERTEXPROCESSING, &d3dparams, &pDevice);
-    if (FAILED(result) || pDevice == NULL) {
-        log_line("Failed to Create Device");
-        pD3D->Release();
-        return;
-    }
+    window = *(HWND*)OffsetByDll(0xE811A38);
+    IDirect3DDevice9* pDevice = *(IDirect3DDevice9**)OffsetByDll(0xE811A3C);
+    log_line("Game window 0x%X, game device 0x%X", (DWORD)window, (DWORD)pDevice);
 
     void** vTable = *reinterpret_cast<void***>(pDevice);
 
@@ -153,17 +119,6 @@ void IMGuiInjection::hookEndScene() {
 
     log_line("Imgui Injection complete!");
     oWndProc = (WNDPROC)SetWindowLongPtr(window, GWL_WNDPROC, (LONG_PTR)WndProc);
-
-    pDevice->Release();
-    pD3D->Release();
-}
-
-HWND IMGuiInjection::getWindowHandle() {
-    do {
-        window = GetProcessWindow();
-    } while (window == NULL);
-
-    return window;
 }
 
 typedef HRESULT(WINAPI* t_D3DXCreateTextureFromFileA)(IDirect3DDevice9* device, LPCSTR path, IDirect3DTexture9** texture);
