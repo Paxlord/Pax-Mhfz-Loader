@@ -44,6 +44,12 @@ void InitImGUI(LPDIRECT3DDEVICE9 lpDevice) {
 HRESULT __stdcall hkEndScene(IDirect3DDevice9* pDevice) {
     
     if (!init) {
+        if (*(DWORD*)OffsetByDll(0xE7FFF3C) == 0)
+            return pEndScene(pDevice);
+
+        log_line("Attaching all mods...");
+        ModManager::GetInstance()->AttachAll();
+        ModManager::GetInstance()->HookUpdates();
         InitImGUI(pDevice);
         init = true;
     }

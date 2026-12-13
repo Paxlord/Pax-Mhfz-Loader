@@ -70,10 +70,6 @@ bool SetMhfDllAddy() {
     return true;
 }
 
-void ModManagerInit() {
-    ModManager::GetInstance()->AttachAll();
-}
-
 void SuspendThreads(std::vector<HANDLE> list) {
     for (const auto handle : list) {
         SuspendThread(handle);
@@ -107,22 +103,12 @@ DWORD WINAPI Loader(HMODULE base) {
         ModManager::GetInstance();
         log_line("Done with mod loading...");
 
-        //Infinite loop until the game manager is initialized
         do {
             Sleep(50);
-        } while (*(DWORD*)(mhfdll_addy + 0xE7FFF3C) == 0);
+        } while (*(DWORD*)(mhfdll_addy + 0xE811A3C) == 0);
 
-        //Second suspension after the game initialized to run mods attach function
-        //SuspendThreads(list);
-        log_line("Attaching all mods...");
-        ModManagerInit();
-        //ResumeThreads(list);
-
-        //Once we've loaded every mod, we hook dx9 and display the mods UI
         log_line("Beginning of ImGui Setup...");
         IMGuiInjection::hookEndScene();
-
-        ModManager::GetInstance()->HookUpdates();
 
         //Infinite loop to keep this thread up
         while (true) {
