@@ -14,7 +14,7 @@ cl /nologo /MP /O2 /Oi /Gy /GL /MD /Zi /EHsc /std:c++17 /permissive- /sdl /W3 ^
 	/DWIN32 /DNDEBUG /D_WINDOWS /D_USRDLL /D_MBCS ^
 	/I"%SRC%\include" /Fo"%OUT%\\" /Fd"%OUT%\\" ^
 	"%SRC%\dllmain.cpp" "%SRC%\ModManager.cpp" "%SRC%\imgui_injection.cpp" "%SRC%\imgui_impl_dx8.cpp" ^
-	"%SRC%\log.cpp" "%SRC%\crash.cpp" "%SRC%\patch.cpp" ^
+	"%SRC%\log.cpp" "%SRC%\crash.cpp" "%SRC%\patch.cpp" "%SRC%\settings.cpp" "%SRC%\mod_options.cpp" ^
 	"%SRC%\imgui\imgui.cpp" "%SRC%\imgui\imgui_draw.cpp" "%SRC%\imgui\imgui_tables.cpp" "%SRC%\imgui\imgui_widgets.cpp" ^
 	"%SRC%\imgui\imgui_impl_dx9.cpp" "%SRC%\imgui\imgui_impl_win32.cpp" ^
 	"%SRC%\minhook\hook.c" "%SRC%\minhook\buffer.c" "%SRC%\minhook\trampoline.c" "%SRC%\minhook\hde\hde32.c" ^

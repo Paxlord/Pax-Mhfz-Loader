@@ -2,6 +2,7 @@
 #include "color.hpp"
 #include "imgui_injection.h"
 #include "patch.h"
+#include "settings.h"
 #include <ini.h>
 
 #include <fstream>
@@ -11,7 +12,7 @@
 	
 namespace fs = std::filesystem;
 bool dont_show = false;
-PaxLoaderApi loader_api = { PAX_HGE, patch_write_bytes, patch_detour_jmp, patch_detour_call };
+PaxLoaderApi loader_api = { PAX_HGE, patch_write_bytes, patch_detour_jmp, patch_detour_call, 0, settings_add_toggle, settings_add_choice, settings_add_number };
 
 typedef int(__cdecl* game_core)();
 game_core gc;
@@ -73,6 +74,26 @@ const std::vector<CMod>& ModManager::GetCModList() {
 	return c_mod_list;
 }
 
+const char* ModManager::ModNameForModule(HMODULE module) {
+	for (size_t i = 0; i < mod_modules.size(); i++) {
+		if (mod_modules[i] == module)
+			return mod_list[i]->name.c_str();
+	}
+	for (const auto& c_mod : c_mod_list) {
+		if (c_mod.module == module)
+			return c_mod.info.name;
+	}
+	return "unknown";
+}
+
+const char* ModManager::ModDisplayNameForModule(HMODULE module) {
+	for (const auto& c_mod : c_mod_list) {
+		if (c_mod.module == module && c_mod.info.display_name)
+			return c_mod.info.display_name;
+	}
+	return ModNameForModule(module);
+}
+
 void LoadINIConfig() {
 	mINI::INIFile imgui("./paxloader.ini");
 	mINI::INIStructure ini_imgui;
@@ -113,6 +134,7 @@ ModManager::ModManager() {
 		PaxModInit pax_mod_init = (PaxModInit)(GetProcAddress(dll_handle, "pax_mod_init"));
 		if (pax_mod_init) {
 			CMod c_mod = {};
+			c_mod.module = dll_handle;
 			pax_mod_init(&loader_api, &c_mod.info, &c_mod.callbacks);
 			log_line("Found C mod : %s at path : %s", c_mod.info.name, absolute_path.c_str());
 			if (!(c_mod.info.editions & loader_api.edition)) {
@@ -153,8 +175,10 @@ ModManager::ModManager() {
 		}
 
 		log_line("Found mod : %s at path : %s", mod->name.c_str(), absolute_path.c_str());
-		if(CheckModValidity(mod->name, mod->version, mod->required_version))
+		if(CheckModValidity(mod->name, mod->version, mod->required_version)) {
 			mod_list.push_back(mod);
+			mod_modules.push_back(dll_handle);
+		}
 	}
 
 	CheckRequired();

@@ -3,6 +3,7 @@
 #include <ini.h>
 #include "color.hpp"
 #include "crash.h"
+#include "mod_options.h"
 #include "d3d8_types.h"
 #include "imgui_impl_dx8.h"
 #include <iterator>
@@ -59,6 +60,7 @@ HRESULT __stdcall hkEndScene(void* pDevice) {
         log_line("Attaching all mods...");
         ModManager::GetInstance()->AttachAll();
         ModManager::GetInstance()->HookUpdates();
+        mod_options_install();
         EnterCriticalSection(&imgui_lock);
         InitImGUI(pDevice);
         LeaveCriticalSection(&imgui_lock);

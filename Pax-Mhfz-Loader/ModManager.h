@@ -27,6 +27,7 @@ typedef struct {
 } Mod_Config_List;
 
 struct CMod {
+	HMODULE module;
 	PaxModInfo info;
 	PaxModCallbacks callbacks;
 };
@@ -35,6 +36,7 @@ class ModManager
 {
 private:
 	std::vector<Mod*> mod_list;
+	std::vector<HMODULE> mod_modules;
 	std::vector<CMod> c_mod_list;
 	std::vector<Mod_Config_List*> required, allowed;
 	static ModManager* instance;
@@ -43,6 +45,8 @@ public:
 	static ModManager* GetInstance();
 	const std::vector<Mod*>& GetModList();
 	const std::vector<CMod>& GetCModList();
+	const char* ModNameForModule(HMODULE module);
+	const char* ModDisplayNameForModule(HMODULE module);
 	void AttachAll();
 	void DetachAll();
 	void OnInitImGUIAll();
